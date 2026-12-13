@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kuis Tubes Pengembangan Produk – Boombox Roblox</title>
+<style>
+  :root{--ink:#191919;--muted:#5f5f5f;--line:#e3e3e3;--bg:#f6f7f9;--card:#fff;--accent:#257de0;--accent-soft:#e8f1fc;--ok:#0f7b45;--ok-soft:#e6f5ec;--bad:#c0392b;--bad-soft:#fbeaea}
+  @media (prefers-color-scheme: dark){:root{--ink:#ececec;--muted:#a9a9a9;--line:#333;--bg:#121314;--card:#1c1d1f;--accent:#5aa2f0;--accent-soft:#1d2b3c;--ok:#4cc38a;--ok-soft:#173326;--bad:#ef6b5e;--bad-soft:#3a1f1d}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
+  .wrap{max-width:760px;margin:0 auto;padding:20px 16px 48px}
+  header h1{font-size:1.35rem;margin:0 0 2px}
+  header p{margin:0;color:var(--muted);font-size:.92rem}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;margin-top:16px}
+  .muted{color:var(--muted)}
+  .tag{display:inline-block;font-size:.78rem;padding:2px 10px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-weight:600}
+  .bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin:10px 0 4px}
+  .bar>i{display:block;height:100%;background:var(--accent);width:0;transition:width .25s}
+  .row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+  .q{font-size:1.1rem;font-weight:600;margin:14px 0 14px}
+  .opt{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;background:var(--card);color:var(--ink);border:1.5px solid var(--line);border-radius:10px;padding:12px 14px;margin:8px 0;font:inherit;cursor:pointer}
+  .opt:hover:not(:disabled){border-color:var(--accent)}
+  .opt b{flex:0 0 26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);font-size:.85rem}
+  .opt.ok{border-color:var(--ok);background:var(--ok-soft)} .opt.ok b{background:var(--ok);color:#fff}
+  .opt.bad{border-color:var(--bad);background:var(--bad-soft)} .opt.bad b{background:var(--bad);color:#fff}
+  .opt:disabled{cursor:default}
+  .exp{margin-top:12px;padding:12px 14px;border-radius:10px;background:var(--accent-soft);font-size:.95rem;display:none}
+  .exp.show{display:block}
+  .btn{font:inherit;font-weight:600;border:0;border-radius:10px;padding:11px 18px;cursor:pointer;background:var(--accent);color:#fff}
+  .btn.ghost{background:transparent;color:var(--accent);border:1.5px solid var(--accent)}
+  .btn:disabled{opacity:.45;cursor:default}
+  input[type=text]{font:inherit;width:100%;padding:11px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
+  .score{font-size:2.6rem;font-weight:700;margin:4px 0}
+  table{width:100%;border-collapse:collapse;font-size:.93rem;margin-top:8px}
+  th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left}
+  th:last-child,td:last-child{text-align:right}
+  .rev{border-top:1px solid var(--line);padding:12px 0}
+  .rev p{margin:4px 0}
+  .small{font-size:.85rem}
+  .hide{display:none}
+  .code{font-family:Consolas,monospace;background:var(--accent-soft);padding:1px 7px;border-radius:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Kuis Laporan Tubes Pengembangan Produk</h1>
+    <p>Display Action Figure Boombox Roblox · Kelompok 5 (FRI-022) · 50 soal pilihan ganda</p>
+  </header>
+
+  <section id="start" class="card">
+    <p><span class="tag">Cara main</span></p>
+    <p>Jawab satu soal, lihat langsung benar atau salah beserta penjelasannya, lalu lanjut. Di akhir ada nilai, nilai per bab, dan daftar soal yang salah.</p>
+    <p class="muted small">Urutan soal dan urutan pilihan jawaban diacak ulang setiap kali link dibuka, di-refresh, atau kuis diulang. Kode acakan saat ini: <span id="seedcode" class="code"></span></p>
+    <label for="nama" class="small muted">Nama (opsional)</label>
+    <input id="nama" type="text" placeholder="Contoh: Lia">
+    <div class="row" style="margin-top:16px">
+      <button class="btn" id="go">Mulai kuis</button>
+      <button class="btn ghost" id="reseed" title="Buat urutan baru">Acak ulang</button>
+    </div>
+  </section>
+
+  <section id="quiz" class="card hide">
+    <div class="row"><span class="tag" id="bab"></span><span class="muted small" id="pos"></span></div>
+    <div class="bar"><i id="prog"></i></div>
+    <div class="muted small" id="live"></div>
+    <div class="q" id="qtext"></div>
+    <div id="opts"></div>
+    <div class="exp" id="exp"></div>
+    <div class="row" style="margin-top:16px">
+      <span class="muted small">Pilih satu jawaban</span>
+      <button class="btn" id="next" disabled>Lanjut</button>
+    </div>
+  </section>
+
+  <section id="done" class="card hide">
+    <p class="muted" id="who"></p>
+    <div class="score" id="score"></div>
+    <p id="verdict"></p>
+    <table id="perbab"><thead><tr><th>Bab</th><th>Benar</th></tr></thead><tbody></tbody></table>
+    <div class="row" style="margin-top:18px">
+      <button class="btn" id="again">Ulangi dengan urutan baru</button>
+      <button class="btn ghost" id="toggleRev">Lihat soal yang salah</button>
+    </div>
+    <div id="review" class="hide" style="margin-top:10px"></div>
+  </section>
+</div>
+
+<script>
+const BANK = [
+// ---------- BAB I ----------
+{b:"Bab I – Pendahuluan",q:"Apa tiga fungsi utama Display Action Figure Boombox Roblox?",o:["Display figur yang berputar, lampu LED, dan speaker Bluetooth","Jam digital, lampu LED, dan speaker kabel","Display figur diam, powerbank, dan speaker","Proyektor mini, lampu tidur, dan kipas"],e:"Produk menggabungkan display karakter Roblox yang berputar 360° (dinamo + gearbox), lampu LED, dan speaker portabel Bluetooth."},
+{b:"Bab I – Pendahuluan",q:"Menurut Access Partnership (2025), pasar gim Indonesia tahun 2024 tumbuh berapa persen?",o:["12,1%","2,1%","115%","307%"],e:"Pasar gim Indonesia tumbuh 12,1%, jauh di atas pasar gim global yang hanya 2,1%."},
+{b:"Bab I – Pendahuluan",q:"Pengguna aktif harian Roblox di Indonesia naik berapa persen dari kuartal IV 2022 ke kuartal IV 2024?",o:["115%","176%","138%","12,1%"],e:"Pengguna aktif harian naik 115%. Angka 176% adalah pertumbuhan jumlah kreator, dan 138% adalah pertumbuhan pembayaran kepada kreator."},
+{b:"Bab I – Pendahuluan",q:"Peluang produk ini termasuk pendekatan apa menurut Ulrich et al. (2020)?",o:["Imitate, but better","Disruptive innovation","Cost leadership","Reverse engineering murni"],e:"Produk menggabungkan fungsi yang sudah ada di beberapa produk (pajangan, lampu, speaker) menjadi satu produk yang lebih baik: imitate, but better."},
+{b:"Bab I – Pendahuluan",q:"Siapa pasar utama produk ini menurut mission statement?",o:["Remaja dan mahasiswa yang bermain Roblox","Anak balita","Perusahaan pengembang gim","Pekerja lapangan"],e:"Pasar utama adalah remaja dan mahasiswa pemain Roblox yang suka produk kustom atau collectible. Pasar sekunder adalah pekerja muda, kolektor, dan pembeli hadiah."},
+{b:"Bab I – Pendahuluan",q:"Asumsi penggunaan produk pada mission statement adalah…",o:["Dipakai di dalam ruangan dengan baterai isi ulang","Dipakai di luar ruangan dan tahan air","Selalu tersambung langsung ke listrik PLN","Memakai panel surya"],e:"Asumsinya: produk dipakai di dalam ruangan dengan baterai isi ulang, figur diputar dinamo + gearbox, dan masih berupa prototipe."},
+// ---------- BAB II ----------
+{b:"Bab II – Identifikasi Spesifikasi",q:"Berapa jumlah responden kuesioner kebutuhan pelanggan?",o:["30 orang","13 orang","15 orang","100 orang"],e:"Kuesioner diisi 30 responden. Angka 13 adalah jumlah kebutuhan (V1–V13), dan 15 adalah jumlah metrik spesifikasi."},
+{b:"Bab II – Identifikasi Spesifikasi",q:"Tiga metode pengumpulan kebutuhan pelanggan yang dipakai kelompok adalah…",o:["Wawancara, Focus Group Discussion, dan observasi","Eksperimen, simulasi, dan wawancara","Studi pustaka, survei harga, dan benchmarking","Observasi, FMEA, dan HoQ"],e:"Wawancara 30 calon pengguna, FGD dengan tiga kelompok mahasiswa, dan observasi produk existing."},
+{b:"Bab II – Identifikasi Spesifikasi",q:"Kebutuhan V1 aspek kepuasan: 11 orang memberi skor 3 dan 19 orang memberi skor 4. Berapa WAP-nya?",o:["3,633","3,500","3,700","3,367"],e:"WAP = (3×11 + 4×19) / 30 = (33 + 76) / 30 = 109/30 = 3,633."},
+{b:"Bab II – Identifikasi Spesifikasi",q:"Garis potong sumbu Klein Grid ditetapkan sebesar…",o:["3,6051, yaitu rata-rata nilai WAP","3,0, yaitu titik tengah skala 1–4","4,0, yaitu skor maksimum","2,5, yaitu nilai netral"],e:"Garis potong memakai rata-rata seluruh nilai WAP, yaitu 3,6051."},
+{b:"Bab II – Identifikasi Spesifikasi",q:"Kebutuhan mana yang menjadi satu-satunya kategori High Impact pada Klein Grid?",o:["V5 – daya tahan baterai","V1 – pencahayaan nyaman","V12 – desain menarik","V10 – multifungsi"],e:"V5 (daya tahan baterai) penting sekaligus berpengaruh besar pada kepuasan, jadi harus dipertahankan dan ditingkatkan."},
+{b:"Bab II – Identifikasi Spesifikasi",q:"Pada planning matrix, kebutuhan dengan Normalized Raw Weight (NRW) tertinggi adalah…",o:["V5 (9,62%)","V1 (9,49%)","V2 (9,23%)","V13 (7,88%)"],e:"Urutannya V5 9,62%, V1 9,49%, lalu V2 9,23%. Pelanggan paling peduli baterai, cahaya, dan suara."},
+{b:"Bab II – Identifikasi Spesifikasi",q:"Rumus Improvement Ratio (IR) pada planning matrix adalah…",o:["Goal dibagi nilai kepuasan (G/S)","Kepentingan dikali sales point","Kepuasan dibagi kepentingan","Raw weight dibagi total raw weight"],e:"IR = G/S, dengan Goal G = (S + I)/2. Raw weight RW = I × IR × SP, lalu NRW = RW/ΣRW × 100%."},
+{b:"Bab II – Identifikasi Spesifikasi",q:"Sales point 1,5 (nilai jual utama) diberikan kepada kebutuhan…",o:["V1, V2, dan V5","V3, V6, dan V7","V10, V11, dan V12","Semua kebutuhan"],e:"Pencahayaan (V1), suara (V2), dan baterai (V5) dianggap nilai jual utama sehingga SP = 1,5."},
+{b:"Bab II – Identifikasi Spesifikasi",q:"Nilai hubungan yang dipakai di badan House of Quality adalah…",o:["0, 1, 3, 9","1, 2, 3, 4","0, 5, 10","1, 3, 5, 7"],e:"0 = tidak ada hubungan, 1 = lemah, 3 = sedang, 9 = kuat."},
+{b:"Bab II – Identifikasi Spesifikasi",q:"Karakteristik teknis dengan bobot prioritas tertinggi pada HoQ adalah…",o:["Keberhasilan fungsi bersamaan (14,83%)","Berat produk (3,50%)","Daya keluaran speaker (6,80%)","Waktu koneksi Bluetooth (4,84%)"],e:"Urutan teratas: fungsi bersamaan 14,83%, konsumsi daya 12,43%, lama baterai 9,91%."},
+// ---------- BAB III ----------
+{b:"Bab III – Konsep",q:"Concept generation menurut Ulrich et al. (2020) terdiri atas berapa langkah?",o:["5 langkah","3 langkah","7 langkah","9 langkah"],e:"Lima langkah: klarifikasi masalah, pencarian eksternal, pencarian internal, eksplorasi sistematis, dan refleksi hasil."},
+{b:"Bab III – Konsep",q:"Alat yang dipakai untuk menyusun kombinasi solusi setiap subfungsi menjadi konsep adalah…",o:["Morphological chart","House of Quality","Klein Grid","Pareto chart"],e:"Morphological chart menyusun alternatif solusi per subfungsi. Satu solusi dari setiap baris digabung menjadi satu konsep."},
+{b:"Bab III – Konsep",q:"Pada concept screening, setiap konsep dinilai dengan simbol…",o:["+, 0, – dibanding konsep referensi","Skor 1–5 dikali bobot","Persentase 0–100%","Nilai 0, 1, 3, 9"],e:"Screening memakai penilaian relatif (+ lebih baik, 0 sama, – lebih buruk). Skor 1–5 dengan bobot baru dipakai di tahap scoring."},
+{b:"Bab III – Konsep",q:"Konsep mana yang terpilih, dan berapa skor totalnya?",o:["Konsep 2, skor 3,90","Konsep 1, skor 3,37","Gabungan Konsep 3 & 4, skor 3,10","Konsep 4, skor 3,90"],e:"Konsep 2 (LED warm white, speaker mini, dinamo DC dengan saklar, alas lepas-pasang, Bluetooth) mendapat skor 3,90."},
+{b:"Bab III – Konsep",q:"Pada concept scoring, kriteria dengan bobot terbesar adalah…",o:["Stabilitas (0,187)","Estetika (0,060)","Operasional (0,059)","Production cost (0,100)"],e:"Bobot terbesar: stabilitas 0,187, fungsionalitas 0,184, ketahanan 0,124. Konsep 2 unggul justru di kriteria-kriteria ini."},
+{b:"Bab III – Konsep",q:"Kenapa Konsep 1 tidak dipilih walaupun variasi warna lampunya bagus?",o:["Figur harus diputar manual dan alasnya memakai banyak sekrup","Tidak memakai kayu sama sekali","Tidak punya lampu","Paling mahal di antara semua konsep"],e:"Konsep 1 memakai mekanisme putar manual sehingga tidak memenuhi tujuan gerak otomatis, dan banyak sekrup menyulitkan perawatan."},
+{b:"Bab III – Konsep",q:"Setelah screening, apa keputusan untuk Konsep 3 dan Konsep 4?",o:["Digabung karena kekurangannya saling melengkapi","Langsung dibuang","Dijadikan produk akhir","Dipakai sebagai referensi"],e:"Konsep 3 (murah tapi fungsinya lemah) dan Konsep 4 (dekoratif tapi sulit dibersihkan) digabung, lalu dinilai bersama di tahap scoring."},
+// ---------- BAB IV ----------
+{b:"Bab IV – Arsitektur Produk",q:"Apa yang dimaksud chunk dalam arsitektur produk?",o:["Blok fisik yang menampung elemen-elemen fungsional produk","Satu baut atau pengencang","Satu kebutuhan pelanggan","Tahap pada proses produksi"],e:"Arsitektur produk = cara elemen fungsional ditugaskan ke blok-blok fisik yang disebut chunk (Ulrich, 1995)."},
+{b:"Bab IV – Arsitektur Produk",q:"Produk ini dibagi menjadi berapa chunk?",o:["5: Display, Action Figure, Alat Penggerak, Speaker, Lampu","3: Atas, Tengah, Bawah","4: Kayu, Akrilik, Baterai, Dinamo","8 sesuai faktor arsitektur"],e:"Ada lima chunk. Angka 8 adalah jumlah faktor pertimbangan pengelompokan chunk."},
+{b:"Bab IV – Arsitektur Produk",q:"Kenapa baterai, dinamo, dan gearbox diletakkan di bagian bawah?",o:["Agar titik berat rendah dan produk stabil saat figur berputar","Agar mudah terlihat pengguna","Karena di atas tidak ada ruang untuk kabel","Supaya suara speaker lebih keras"],e:"Komponen berat di bawah membuat titik berat rendah, sedangkan figur di tengah agar putarannya seimbang."},
+{b:"Bab IV – Arsitektur Produk",q:"Mana yang termasuk interaksi INSIDENTAL?",o:["Getaran dinamo merambat ke struktur","Baterai menyalurkan energi ke saklar lampu","Saklar menyalakan speaker","Lampu LED menerangi display"],e:"Interaksi insidental tidak direncanakan, misalnya panas, getaran, dan penurunan tegangan. Tiga pilihan lain adalah interaksi fundamental (yang direncanakan)."},
+{b:"Bab IV – Arsitektur Produk",q:"Jenis arsitektur yang dominan pada produk ini adalah…",o:["Modular, karena tiap chunk punya fungsi sendiri dengan antarmuka jelas","Integral sepenuhnya","Tidak punya arsitektur","Arsitektur bus"],e:"Sebagian besar chunk modular. Hanya kabinet bawah yang lebih integral karena menyatukan baterai, elektronik, dan penggerak."},
+// ---------- BAB V ----------
+{b:"Bab V – Material",q:"Material selection memakai metode siapa, dengan urutan langkah yang benar…",o:["Ashby: translate → screen → rank → seek supporting information","Boothroyd: handling → insertion → cost","Pugh: screening → scoring","Kano: must-be → attractive"],e:"Metode Ashby: terjemahkan fungsi menjadi batasan/tujuan/variabel bebas, saring, urutkan, lalu cari informasi pendukung."},
+{b:"Bab V – Material",q:"Indeks kinerja untuk panel yang kaku dan ringan adalah…",o:["M = E^(1/3) / ρ","M = ρ / E","M = σy × ρ","M = E × ρ²"],e:"Untuk panel kaku dengan massa minimum, indeks yang dimaksimalkan adalah E^(1/3)/ρ (E = modulus Young, ρ = massa jenis)."},
+{b:"Bab V – Material",q:"Material terpilih untuk alas, fondasi, tiang, dan atap adalah…",o:["Hardwood plywood","MDF","Particle board","PVC transparan"],e:"Hardwood plywood skornya tertinggi (4,50): kuat, kaku, murah (Rp46.000/lembar), estetis, dan terbarukan."},
+{b:"Bab V – Material",q:"Material terpilih untuk panel transparan samping adalah…",o:["PMMA (akrilik)","Polycarbonate","PETG","Kaca tempered"],e:"PMMA skornya 4,60: jernih, mudah dipotong laser, dan murah (Rp35.000). Kelemahannya getas, jadi tebal panel harus diperhatikan."},
+{b:"Bab V – Material",q:"HDPE mendapat skor tertinggi untuk housing baterai. Kenapa yang dipilih justru ABS-PC blend?",o:["Modulus HDPE (±0,6–0,9 GPa) di bawah batasan E ≥ 1,10 GPa","HDPE terlalu mahal","HDPE tidak bisa dicetak","HDPE tidak tersedia di pasaran"],e:"HDPE seharusnya sudah tersaring di tahap screening karena tidak cukup kaku. ABS-PC blend (4,30) memenuhi batasan dan tahan benturan."},
+{b:"Bab V – Material",q:"Pada simulasi Inventor, beban berapa yang diberikan pada lantai panggung?",o:["49 N (setara 5 kg)","5 N","490 N","9,8 N"],e:"Beban 49 N arah –Y. Dasar fondasi diberi fixed constraint, dan semua kontak antar-part diasumsikan bonded."},
+{b:"Bab V – Material",q:"Hasil simulasi: tegangan von Mises maksimum dan faktor keamanan hitungnya adalah…",o:["1,366 MPa; SF ≈ 41","56,3 MPa; SF = 1","13,66 MPa; SF ≈ 4","0,039 MPa; SF ≈ 15"],e:"SF = 56,3 / 1,366 ≈ 41,2 (Inventor hanya menampilkan maksimal 15). Dengan batas konservatif 2 MPa, SF = 1,46, masih aman."},
+// ---------- BAB VI ----------
+{b:"Bab VI – Concurrent Engineering",q:"C-Data menilai setiap elemen produk pada empat aspek, yaitu…",o:["Manufacture, assembly, logistic, dan HSE","Cost, time, quality, dan risk","Severity, occurrence, detection, dan RPN","Fungsi, estetika, harga, dan berat"],e:"C-Data menilai manufaktur, perakitan, logistik, dan HSE dengan skala poor (0,2) sampai excellent (1,0)."},
+{b:"Bab VI – Concurrent Engineering",q:"Berdasarkan C-Data, elemen mana yang mendapat nilai fair (0,4) pada aspek manufaktur DAN perakitan?",o:["Baterai dan dinamo","Alas dan akrilik","Alas saja","Speaker dan lampu"],e:"Baterai dan dinamo bernilai 0,4 di manufaktur dan perakitan. Akrilik bernilai 0,4 di perakitan dan HSE. Alas sudah cukup baik."},
+{b:"Bab VI – Concurrent Engineering",q:"Apa perbaikan desain untuk dinamo hasil concurrent engineering?",o:["Diganti gearmotor yang lebih awet dan diberi dudukan khusus","Dihapus dan figur diputar manual","Diganti dengan pegas","Dipindah ke atap"],e:"Dinamo diganti gearmotor yang gearbox-nya lebih tahan aus, ditambah dudukan agar posisinya presisi dan putarannya stabil."},
+{b:"Bab VI – Concurrent Engineering",q:"Dengan galat yang diinginkan e = 0,64 unit, berapa jumlah replikasi yang dibutuhkan?",o:["63 replikasi","10 replikasi","20 replikasi","47 replikasi"],e:"n' = (1,96 × 2,573 / 0,64)² = 62,1 → dibulatkan ke atas menjadi 63. Labwork hanya menjalankan 20 replikasi (half-width 0,99 unit)."},
+{b:"Bab VI – Concurrent Engineering",q:"Uji normalitas Shapiro–Wilk menghasilkan sig 0,230 (simulasi) dan 0,112 (aktual). Artinya…",o:["Kedua data berdistribusi normal karena sig > 0,05","Kedua data tidak normal","Hanya data aktual yang normal","Model tidak valid"],e:"Jika sig > 0,05, hipotesis data normal tidak ditolak."},
+{b:"Bab VI – Concurrent Engineering",q:"Kenapa validasi model memakai uji Welch, bukan uji t biasa?",o:["Karena varians kedua kelompok tidak diasumsikan sama","Karena datanya tidak normal","Karena sampelnya lebih dari 100","Karena Welch tidak butuh data"],e:"Uji Welch tidak mengasumsikan varians sama. Hasilnya t = 0 dan selang kepercayaan memuat nol, jadi model valid."},
+{b:"Bab VI – Concurrent Engineering",q:"Skenario mana yang direkomendasikan, dan kenapa?",o:["Alternatif 1 (2 mesin): output naik dari 128 ke ±257, sedangkan mesin ke-3 tidak signifikan","Alternatif 2 (3 mesin), karena output paling tinggi","Existing, karena paling murah","Tidak ada yang direkomendasikan"],e:"Mesin perakitan adalah bottleneck. Mesin kedua menggandakan output (+100,7%). Mesin ketiga hanya menambah 2,1 unit dan tidak signifikan menurut uji Welch."},
+// ---------- BAB VII ----------
+{b:"Bab VII – DFMA, DFE, FMEA",q:"Desain existing memiliki berapa part dan berapa waktu perakitan?",o:["54 part; 383,67 detik","30 part; 212,35 detik","38 part; 6,39 detik","27 part; 383,67 detik"],e:"Existing: 38 jenis item, 54 part, 383,67 detik (6,39 menit), total biaya Rp566.486,35 per unit."},
+{b:"Bab VII – DFMA, DFE, FMEA",q:"Setelah usulan redesain DFMA, waktu perakitan turun berapa persen?",o:["44,7% (menjadi 212,35 detik)","0,26%","80,9%","100%"],e:"Dari 383,67 ke 212,35 detik (−44,7%), dan jumlah part dari 54 ke 30 (−44,4%)."},
+{b:"Bab VII – DFMA, DFE, FMEA",q:"Kenapa total biaya hanya turun 0,26% walaupun waktu perakitan turun 44,7%?",o:["Lebih dari 99% biaya adalah harga komponen beli, bukan biaya perakitan","Karena tarif operator naik","Karena redesain menambah banyak part","Karena perhitungannya salah"],e:"Biaya operasi hanya 0,34% dari total. Biaya turun signifikan harus lewat komponen termahal: dinamo, speaker, tweeter."},
+{b:"Bab VII – DFMA, DFE, FMEA",q:"Usulan redesain R5 (mengganti 6 kabel lepas) menggunakan pedoman DFMA apa?",o:["Wire harness dengan konektor plug-in (modul dan konektor)","Menambah baut pengikat","Mencetak kabel dengan 3D printer","Menghapus lampu"],e:"Enam kabel lepas diganti satu wire harness berkonektor: lebih cepat dirakit, lebih rapi, dan mengurangi risiko korsleting."},
+{b:"Bab VII – DFMA, DFE, FMEA",q:"Rumus Risk Priority Number (RPN) pada FMEA adalah…",o:["RPN = Severity × Occurrence × Detection","RPN = S + O + D","RPN = S × O / D","RPN = (S + O) × D"],e:"S, O, dan D masing-masing dinilai 1–10, lalu dikalikan."},
+{b:"Bab VII – DFMA, DFE, FMEA",q:"Komponen dengan RPN tertinggi pada FMEA adalah…",o:["Mekanik penggerak (RPN 448)","Atap & lampu (RPN 384)","Rangka fondasi (RPN 280)","Action figure (RPN 112)"],e:"Mekanik penggerak berisiko tertinggi karena gearbox tidak sejajar, beban berlebih, atau sambungan listrik bermasalah."},
+{b:"Bab VII – DFMA, DFE, FMEA",q:"Setelah tindakan FMEA, total RPN diperkirakan turun dari 1.714 ke 328. Kenapa nilai Severity tidak turun?",o:["Karena dampak kegagalannya tetap sama; yang turun peluang terjadi (O) dan kemudahan deteksi (D)","Karena lupa dihitung","Karena severity selalu bernilai 10","Karena FMEA tidak memakai severity"],e:"Tindakan perbaikan mengurangi kemungkinan gagal dan memudahkan deteksi, tapi kalau gagal, akibatnya tetap sama parah."},
+{b:"Bab VIII – Final Design",q:"Desain akhir memakai sistem energi apa?",o:["Baterai 18650 dengan BMS dalam holder 2-slot dan modul pengisian","Baterai AA biasa","Langsung colokan listrik 220 V","Aki motor"],e:"Desain akhir: baterai 18650 + BMS dalam holder 2-slot, modul pengisian, saklar terpisah, dan wire harness berkonektor."}
+];
+
+// ---- per-device seeded shuffle ----
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function newSeed(){try{const u=new Uint32Array(1);crypto.getRandomValues(u);return u[0]}catch(e){return Math.floor(Math.random()*4294967295)}}
+// Seed baru setiap kali halaman dibuka/di-refresh: tiap orang dan tiap kunjungan dapat urutan berbeda.
+function getSeed(){return newSeed()}
+function setSeed(v){seed=v}
+function shuffle(arr,rnd){const a=arr.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+
+let seed=getSeed(), order=[], idx=0, answers=[];
+const $=id=>document.getElementById(id);
+function code(){return seed.toString(36).toUpperCase().slice(-5)}
+$('seedcode').textContent=code();
+
+function build(){
+  const rnd=mulberry32(seed);
+  order=shuffle(BANK.map((x,i)=>i),rnd).map(i=>{
+    const q=BANK[i];const opts=shuffle(q.o.map((t,k)=>({t,ok:k===0})),rnd);
+    return {i,b:q.b,q:q.q,e:q.e,opts};
+  });
+  idx=0;answers=[];
+}
+function show(){
+  const it=order[idx];
+  $('bab').textContent=it.b; $('pos').textContent='Soal '+(idx+1)+' dari '+order.length;
+  $('prog').style.width=(idx/order.length*100)+'%';
+  const benar=answers.filter(a=>a.ok).length;
+  $('live').textContent=idx?('Benar sejauh ini: '+benar+' dari '+idx):'';
+  $('qtext').textContent=it.q;
+  const box=$('opts');box.innerHTML='';
+  it.opts.forEach((o,k)=>{const b=document.createElement('button');b.className='opt';
+    b.innerHTML='<b>'+'ABCD'[k]+'</b><span></span>';b.querySelector('span').textContent=o.t;
+    b.onclick=()=>pick(k);box.appendChild(b)});
+  $('exp').className='exp';$('exp').textContent='';
+  $('next').disabled=true;$('next').textContent=idx===order.length-1?'Lihat nilai':'Lanjut';
+}
+function pick(k){
+  const it=order[idx];const btns=[...document.querySelectorAll('.opt')];
+  btns.forEach((b,j)=>{b.disabled=true;if(it.opts[j].ok)b.classList.add('ok');else if(j===k)b.classList.add('bad')});
+  const ok=it.opts[k].ok;answers.push({it,pick:k,ok});
+  const right=it.opts.find(o=>o.ok).t;
+  $('exp').innerHTML='';const s=document.createElement('div');
+  s.innerHTML='<strong>'+(ok?'Benar! ':'Belum tepat. ')+'</strong>';
+  const t=document.createElement('span');t.textContent=(ok?'':'Jawaban: '+right+'. ')+it.e;s.appendChild(t);
+  $('exp').appendChild(s);$('exp').className='exp show';$('next').disabled=false;$('next').focus();
+}
+function finish(){
+  $('quiz').classList.add('hide');$('done').classList.remove('hide');
+  const n=answers.filter(a=>a.ok).length, pct=Math.round(n/order.length*100);
+  const nm=$('nama').value.trim();
+  $('who').textContent=(nm?nm+' · ':'')+'Kode acakan '+code();
+  $('score').textContent=n+' / '+order.length+' ('+pct+'%)';
+  $('verdict').textContent=pct>=85?'Mantap, siap presentasi!':pct>=70?'Sudah bagus. Ulangi bab yang masih banyak salah.':'Baca lagi panduan belajarnya, lalu coba ulang.';
+  const per={};answers.forEach(a=>{per[a.it.b]=per[a.it.b]||[0,0];per[a.it.b][1]++;if(a.ok)per[a.it.b][0]++});
+  const tb=$('perbab').querySelector('tbody');tb.innerHTML='';
+  Object.keys(per).sort().forEach(k=>{const tr=document.createElement('tr');
+    tr.innerHTML='<td></td><td></td>';tr.children[0].textContent=k;tr.children[1].textContent=per[k][0]+' / '+per[k][1];tb.appendChild(tr)});
+  const rv=$('review');rv.innerHTML='';const wrong=answers.filter(a=>!a.ok);
+  if(!wrong.length){rv.innerHTML='<p>Tidak ada yang salah. 🎉</p>'}
+  wrong.forEach(a=>{const d=document.createElement('div');d.className='rev';
+    const p1=document.createElement('p');p1.innerHTML='<strong></strong>';p1.firstChild.textContent=a.it.q;
+    const p2=document.createElement('p');p2.className='small';p2.textContent='Jawabanmu: '+a.it.opts[a.pick].t;
+    const p3=document.createElement('p');p3.className='small';p3.textContent='Benar: '+a.it.opts.find(o=>o.ok).t+' — '+a.it.e;
+    d.append(p1,p2,p3);rv.appendChild(d)});
+  $('prog').style.width='100%';
+}
+$('go').onclick=()=>{setSeed(newSeed());$('seedcode').textContent=code();build();$('start').classList.add('hide');$('quiz').classList.remove('hide');show()};
+$('reseed').onclick=()=>{setSeed(newSeed());$('seedcode').textContent=code()};
+$('next').onclick=()=>{idx++;if(idx>=order.length)finish();else show()};
+$('again').onclick=()=>{setSeed(newSeed());$('seedcode').textContent=code();$('done').classList.add('hide');$('review').classList.add('hide');$('start').classList.remove('hide')};
+$('toggleRev').onclick=()=>{$('review').classList.toggle('hide')};
+</script>
+</body>
+</html>
