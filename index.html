@@ -40,6 +40,17 @@
   .small{font-size:.85rem}
   .hide{display:none}
   .code{font-family:Consolas,monospace;background:var(--accent-soft);padding:1px 7px;border-radius:6px}
+  .scorebadge{font-weight:700;font-size:.95rem;padding:4px 12px;border-radius:999px;background:var(--ok-soft);color:var(--ok)}
+  .lbhead{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .lbhead h2{font-size:1.1rem;margin:0}
+  .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#aaa;margin-right:6px;vertical-align:1px}
+  .dot.on{background:#1fbf6a;box-shadow:0 0 0 3px rgba(31,191,106,.2)}
+  .dot.err{background:var(--bad)}
+  #lb td,#lb th{padding:7px 6px}
+  #lb td:first-child,#lb th:first-child{width:44px;text-align:center}
+  #lb tr.me td{background:var(--accent-soft);font-weight:700}
+  .medal{font-size:1.05rem}
+  .err-msg{color:var(--bad);font-size:.9rem}
 </style>
 </head>
 <body>
@@ -53,8 +64,9 @@
     <p><span class="tag">Cara main</span></p>
     <p>Jawab satu soal, lihat langsung benar atau salah beserta penjelasannya, lalu lanjut. Di akhir ada nilai, nilai per bab, dan daftar soal yang salah.</p>
     <p class="muted small">Urutan soal dan urutan pilihan jawaban diacak ulang setiap kali link dibuka, di-refresh, atau kuis diulang. Kode acakan saat ini: <span id="seedcode" class="code"></span></p>
-    <label for="nama" class="small muted">Nama (opsional)</label>
-    <input id="nama" type="text" placeholder="Contoh: Lia">
+    <label for="nama" class="small muted">Nama (wajib, tampil di leaderboard)</label>
+    <input id="nama" type="text" maxlength="24" placeholder="Contoh: Lia" autocomplete="nickname">
+    <div id="namaErr" class="err-msg hide">Isi nama dulu ya, supaya nilaimu masuk leaderboard.</div>
     <div class="row" style="margin-top:16px">
       <button class="btn" id="go">Mulai kuis</button>
       <button class="btn ghost" id="reseed" title="Buat urutan baru">Acak ulang</button>
@@ -62,7 +74,8 @@
   </section>
 
   <section id="quiz" class="card hide">
-    <div class="row"><span class="tag" id="bab"></span><span class="muted small" id="pos"></span></div>
+    <div class="row"><span class="tag" id="bab"></span><span class="scorebadge" id="nilai">Nilai: 0</span></div>
+    <div class="row" style="margin-top:6px"><span class="muted small" id="pos"></span><span class="muted small" id="timer">00:00</span></div>
     <div class="bar"><i id="prog"></i></div>
     <div class="muted small" id="live"></div>
     <div class="q" id="qtext"></div>
@@ -78,6 +91,7 @@
     <p class="muted" id="who"></p>
     <div class="score" id="score"></div>
     <p id="verdict"></p>
+    <p id="submitMsg" class="muted small"></p>
     <table id="perbab"><thead><tr><th>Bab</th><th>Benar</th></tr></thead><tbody></tbody></table>
     <div class="row" style="margin-top:18px">
       <button class="btn" id="again">Ulangi dengan urutan baru</button>
@@ -85,9 +99,22 @@
     </div>
     <div id="review" class="hide" style="margin-top:10px"></div>
   </section>
+
+  <section id="lbcard" class="card">
+    <div class="lbhead"><h2>🏆 Leaderboard live</h2><span class="muted small"><span class="dot" id="lbdot"></span><span id="lbstat">menghubungkan…</span></span></div>
+    <p class="muted small" style="margin:6px 0 0">Nilai terbaik setiap nama. Urutan: nilai tertinggi, lalu waktu tercepat. Ter-update otomatis tanpa refresh.</p>
+    <table id="lb"><thead><tr><th>#</th><th>Nama</th><th>Waktu</th><th>Nilai</th></tr></thead><tbody></tbody></table>
+    <p id="lbempty" class="muted small hide">Belum ada nilai. Jadilah yang pertama!</p>
+  </section>
 </div>
 
 <script>
+// ================== PENGATURAN LEADERBOARD ==================
+// Tempel URL Firebase Realtime Database kamu di sini (tanpa garis miring di akhir), contoh:
+// "https://kuis-boombox-default-rtdb.asia-southeast1.firebasedatabase.app"
+const DB_URL = "https://boombox-36998-default-rtdb.asia-southeast1.firebasedatabase.app";
+// =============================================================
+
 const BANK = [
 // ---------- BAB I ----------
 {b:"Bab I – Pendahuluan",q:"Apa tiga fungsi utama Display Action Figure Boombox Roblox?",o:["Display figur yang berputar, lampu LED, dan speaker Bluetooth","Jam digital, lampu LED, dan speaker kabel","Display figur diam, powerbank, dan speaker","Proyektor mini, lampu tidur, dan kipas"],e:"Produk menggabungkan display karakter Roblox yang berputar 360° (dinamo + gearbox), lampu LED, dan speaker portabel Bluetooth."},
@@ -156,7 +183,7 @@ function getSeed(){return newSeed()}
 function setSeed(v){seed=v}
 function shuffle(arr,rnd){const a=arr.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 
-let seed=getSeed(), order=[], idx=0, answers=[];
+let seed=getSeed(), order=[], idx=0, answers=[], t0=0, tick=null, myKey=null;
 const $=id=>document.getElementById(id);
 function code(){return seed.toString(36).toUpperCase().slice(-5)}
 $('seedcode').textContent=code();
@@ -174,7 +201,8 @@ function show(){
   $('bab').textContent=it.b; $('pos').textContent='Soal '+(idx+1)+' dari '+order.length;
   $('prog').style.width=(idx/order.length*100)+'%';
   const benar=answers.filter(a=>a.ok).length;
-  $('live').textContent=idx?('Benar sejauh ini: '+benar+' dari '+idx):'';
+  $('live').textContent=idx?('Benar '+benar+' dari '+idx+' soal yang sudah dijawab'):'';
+  $('nilai').textContent='Nilai: '+benar;
   $('qtext').textContent=it.q;
   const box=$('opts');box.innerHTML='';
   it.opts.forEach((o,k)=>{const b=document.createElement('button');b.className='opt';
@@ -187,6 +215,7 @@ function pick(k){
   const it=order[idx];const btns=[...document.querySelectorAll('.opt')];
   btns.forEach((b,j)=>{b.disabled=true;if(it.opts[j].ok)b.classList.add('ok');else if(j===k)b.classList.add('bad')});
   const ok=it.opts[k].ok;answers.push({it,pick:k,ok});
+  $('nilai').textContent='Nilai: '+answers.filter(a=>a.ok).length;
   const right=it.opts.find(o=>o.ok).t;
   $('exp').innerHTML='';const s=document.createElement('div');
   s.innerHTML='<strong>'+(ok?'Benar! ':'Belum tepat. ')+'</strong>';
@@ -212,12 +241,93 @@ function finish(){
     const p3=document.createElement('p');p3.className='small';p3.textContent='Benar: '+a.it.opts.find(o=>o.ok).t+' — '+a.it.e;
     d.append(p1,p2,p3);rv.appendChild(d)});
   $('prog').style.width='100%';
+  clearInterval(tick);
+  const secs=Math.round((Date.now()-t0)/1000);
+  $('who').textContent=(nm?nm+' · ':'')+'Waktu '+fmt(secs)+' · Kode acakan '+code();
+  submitScore(nm,n,secs);
 }
-$('go').onclick=()=>{setSeed(newSeed());$('seedcode').textContent=code();build();$('start').classList.add('hide');$('quiz').classList.remove('hide');show()};
+function fmt(sec){sec=Math.max(0,Math.round(sec));return String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0')}
+
+// ---------- Leaderboard (Firebase Realtime Database via REST + streaming) ----------
+let rows={};
+function lbStatus(cls,txt){$('lbdot').className='dot '+cls;$('lbstat').textContent=txt}
+function renderLB(){
+  const best={};
+  Object.entries(rows).forEach(([k,r])=>{
+    if(!r||typeof r.name!=='string'||typeof r.score!=='number')return;
+    const id=r.name.trim().toLowerCase(); const cur=best[id];
+    const better=!cur||r.score>cur.score||(r.score===cur.score&&(r.secs||1e9)<(cur.secs||1e9));
+    if(better)best[id]=Object.assign({key:k},r);
+  });
+  const list=Object.values(best).sort((a,b)=>b.score-a.score||(a.secs||1e9)-(b.secs||1e9)||(a.ts||0)-(b.ts||0));
+  const tb=$('lb').querySelector('tbody');tb.innerHTML='';
+  $('lbempty').classList.toggle('hide',list.length>0);
+  const myName=$('nama').value.trim().toLowerCase();
+  list.slice(0,50).forEach((r,i)=>{
+    const tr=document.createElement('tr');
+    if(r.key===myKey||(myKey&&r.name.trim().toLowerCase()===myName))tr.className='me';
+    const medal=['🥇','🥈','🥉'][i];
+    tr.innerHTML='<td></td><td></td><td></td><td></td>';
+    tr.children[0].innerHTML=medal?'<span class="medal">'+medal+'</span>':String(i+1);
+    tr.children[1].textContent=r.name;
+    tr.children[2].textContent=r.secs?fmt(r.secs):'–';
+    tr.children[3].textContent=r.score+' / '+(r.total||50);
+    tb.appendChild(tr);
+  });
+  if(DB_URL)lbStatus('on','live · '+list.length+' peserta');
+}
+function applyEvent(ev){
+  // Firebase streaming: {path, data}; put = ganti, patch = gabung
+  const msg=JSON.parse(ev.data); if(!msg)return;
+  const parts=msg.path.split('/').filter(Boolean);
+  if(ev.type==='put'){
+    if(parts.length===0)rows=msg.data||{};
+    else if(parts.length===1){if(msg.data===null)delete rows[parts[0]];else rows[parts[0]]=msg.data}
+    else{rows[parts[0]]=rows[parts[0]]||{};rows[parts[0]][parts[1]]=msg.data}
+  }else if(ev.type==='patch'){
+    if(parts.length===0)Object.assign(rows,msg.data||{});
+    else rows[parts[0]]=Object.assign(rows[parts[0]]||{},msg.data||{});
+  }
+  renderLB();
+}
+let es=null;
+function connectLB(){
+  if(!DB_URL){lbStatus('err','leaderboard belum diaktifkan (DB_URL kosong)');$('lbempty').classList.remove('hide');return}
+  try{
+    es=new EventSource(DB_URL.replace(/\/$/,'')+'/scores.json');
+    es.addEventListener('put',applyEvent);
+    es.addEventListener('patch',applyEvent);
+    es.addEventListener('cancel',()=>lbStatus('err','akses ditolak, cek Rules database'));
+    es.onopen=()=>lbStatus('on','live');
+    es.onerror=()=>lbStatus('err','terputus, mencoba lagi…');
+  }catch(e){lbStatus('err','gagal terhubung')}
+}
+async function submitScore(name,score,secs){
+  if(!DB_URL){$('submitMsg').textContent='Leaderboard belum diaktifkan, jadi nilai hanya tampil di sini.';return}
+  $('submitMsg').textContent='Mengirim nilai ke leaderboard…';
+  try{
+    const r=await fetch(DB_URL.replace(/\/$/,'')+'/scores.json',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({name:name.slice(0,24),score,total:BANK.length,secs,ts:{'.sv':'timestamp'}})});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const j=await r.json();myKey=j.name;renderLB();
+    $('submitMsg').textContent='✅ Nilai masuk leaderboard (lihat di bawah).';
+  }catch(e){$('submitMsg').textContent='⚠️ Gagal mengirim nilai ('+e.message+'). Cek koneksi atau Rules database.'}
+}
+$('go').onclick=()=>{
+  const nm=$('nama').value.trim();
+  if(!nm){$('namaErr').classList.remove('hide');$('nama').focus();return}
+  $('namaErr').classList.add('hide');
+  setSeed(newSeed());$('seedcode').textContent=code();build();
+  $('start').classList.add('hide');$('quiz').classList.remove('hide');
+  t0=Date.now();clearInterval(tick);$('timer').textContent='00:00';
+  tick=setInterval(()=>{$('timer').textContent=fmt((Date.now()-t0)/1000)},1000);
+  show()};
+$('nama').addEventListener('keydown',e=>{if(e.key==='Enter')$('go').click()});
 $('reseed').onclick=()=>{setSeed(newSeed());$('seedcode').textContent=code()};
 $('next').onclick=()=>{idx++;if(idx>=order.length)finish();else show()};
-$('again').onclick=()=>{setSeed(newSeed());$('seedcode').textContent=code();$('done').classList.add('hide');$('review').classList.add('hide');$('start').classList.remove('hide')};
+$('again').onclick=()=>{$('submitMsg').textContent='';setSeed(newSeed());$('seedcode').textContent=code();$('done').classList.add('hide');$('review').classList.add('hide');$('start').classList.remove('hide')};
 $('toggleRev').onclick=()=>{$('review').classList.toggle('hide')};
+connectLB();
 </script>
 </body>
 </html>
